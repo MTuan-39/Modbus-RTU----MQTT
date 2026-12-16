@@ -1,0 +1,111 @@
+/*
+ * app_main.c
+ *
+ *  Created on: Oct 6, 2026
+ *      Author: Admin
+ */
+
+
+// Tạm thời để tìm mã ID cảm biến.
+#include <string.h>
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "bsp_usart2.h"
+
+/* Các biến theo dõi trên Live Expressions */
+volatile uint8_t  g_scan_id        = 0;
+volatile uint8_t  g_found_slave_id = 0;
+volatile uint8_t  g_is_exception   = 0;
+volatile uint8_t  g_rx_buf[9]      = {0};
+volatile uint8_t  g_scan_done      = 0;
+
+/* Đảm bảo SysTick tăng đều cho HAL_Delay và timeout UART.
+ * Nếu project của bạn đã có SysTick_Handler ở file khác (vd: stm32f4xx_it.c)
+ * và báo lỗi trùng khi build, hãy xóa hàm này đi.
+ */
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+static uint16_t Modbus_CRC16(const uint8_t *buf, uint16_t len)
+{
+    uint16_t crc = 0xFFFFU;
+    for (uint16_t i = 0; i < len; i++) {
+        crc ^= buf[i];
+        for (uint8_t b = 0; b < 8; b++) {
+            crc = (crc & 0x0001U) ? ((crc >> 1) ^ 0xA001U) : (crc >> 1);
+        }
+    }
+    return crc;
+}
+
+static void Scan_Modbus_Slave(void)
+{
+    const uint8_t fc = 0x04U; /* Read Input Registers (mặc định của SHT20) */
+    uint8_t tx[8];
+    uint8_t rx[9];
+    UART_HandleTypeDef *huart2 = BSP_USART2_GetHandle();
+
+    for (uint8_t id = 1U; id <= 247U; id++) {
+        g_scan_id = id;
+
+        tx[0] = id;
+        tx[1] = fc;
+        tx[2] = 0x00U; /* Start Reg High */
+        tx[3] = 0x01U; /* Start Reg Low (0x0001) */
+        tx[4] = 0x00U; /* Quantity High */
+        tx[5] = 0x02U; /* Quantity Low (đọc 2 thanh ghi: Nhiệt độ & Độ ẩm) */
+
+        uint16_t crc = Modbus_CRC16(tx, 6U);
+        tx[6] = (uint8_t)(crc & 0xFFU);
+        tx[7] = (uint8_t)((crc >> 8) & 0xFFU);
+
+        memset(rx, 0, sizeof(rx));
+        __HAL_UART_CLEAR_OREFLAG(huart2);
+
+        BSP_USART2_Transmit(tx, 8U, 50U);
+        HAL_StatusTypeDef st = BSP_USART2_Receive(rx, 9U, 100U);
+
+        /* Trường hợp 1: Phản hồi hợp lệ 9 byte */
+        if ((st == HAL_OK) && (rx[0] == id) && (rx[1] == fc)) {
+            uint16_t rx_crc = Modbus_CRC16(rx, 7U);
+            if ((rx[7] == (uint8_t)(rx_crc & 0xFFU)) &&
+                (rx[8] == (uint8_t)((rx_crc >> 8) & 0xFFU))) {
+                g_found_slave_id = id;
+                g_is_exception   = 0;
+                memcpy((void *)g_rx_buf, rx, 9U);
+                break;
+            }
+        }
+
+        /* Trường hợp 2: Cảm biến trả về Modbus Exception 5 byte (vẫn đúng ID & Baudrate) */
+        if ((rx[0] == id) && (rx[1] == (uint8_t)(fc | 0x80U))) {
+            uint16_t rx_crc = Modbus_CRC16(rx, 3U);
+            if ((rx[3] == (uint8_t)(rx_crc & 0xFFU)) &&
+                (rx[4] == (uint8_t)((rx_crc >> 8) & 0xFFU))) {
+                g_found_slave_id = id;
+                g_is_exception   = 1;
+                memcpy((void *)g_rx_buf, rx, 5U);
+                break;
+            }
+        }
+
+        HAL_Delay(20U);
+    }
+
+    g_scan_done = 1;
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+    BSP_USART2_Init();
+
+    Scan_Modbus_Slave();
+
+    while (1) {
+        __NOP();
+    }
+}

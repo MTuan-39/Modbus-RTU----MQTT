@@ -1,0 +1,7 @@
+../diagnostics/src/log.c:24:20:Log_LevelToStr	5
+../diagnostics/src/log.c:36:13:Log_SendBytes	5
+../diagnostics/src/log.c:52:18:Log_Init	2
+../diagnostics/src/log.c:65:6:Log_SetLevel	1
+../diagnostics/src/log.c:70:13:Log_GetLevel	1
+../diagnostics/src/log.c:75:6:Log_WriteRaw	4
+../diagnostics/src/log.c:93:6:Log_Write	9

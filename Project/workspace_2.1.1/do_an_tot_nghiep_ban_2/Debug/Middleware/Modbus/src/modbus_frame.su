@@ -1,0 +1,2 @@
+../Middleware/Modbus/src/modbus_frame.c:8:17:Modbus_Frame_BuildReadRequest	32	static
+../Middleware/Modbus/src/modbus_frame.c:52:17:Modbus_Frame_ParseReadResponse	32	static

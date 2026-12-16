@@ -1,0 +1,13 @@
+../Middleware/Network/Port/src/network_port.c:29:13:NetworkPort_TcpipInitDone	2
+../Middleware/Network/Port/src/network_port.c:56:13:NetworkPort_LinkCallback	3
+../Middleware/Network/Port/src/network_port.c:65:18:NetworkPort_Init	4
+../Middleware/Network/Port/src/network_port.c:90:18:NetworkPort_ApplyLinkState	4
+../Middleware/Network/Port/src/network_port.c:107:6:NetworkPort_IsReady	4
+../Middleware/Network/Port/src/network_port.c:116:6:NetworkPort_GetInterfaceInfo	3
+../Middleware/Network/Port/src/network_port.c:152:6:NetworkPort_GetEthStats	1
+../Middleware/Network/Port/src/network_port.c:160:6:NetworkPort_TcpInit	2
+../Middleware/Network/Port/src/network_port.c:169:18:NetworkPort_TcpConnect	14
+../Middleware/Network/Port/src/network_port.c:242:18:NetworkPort_TcpSend	13
+../Middleware/Network/Port/src/network_port.c:292:18:NetworkPort_TcpRecv	13
+../Middleware/Network/Port/src/network_port.c:343:6:NetworkPort_TcpClose	3
+../Middleware/Network/Port/src/network_port.c:356:6:NetworkPort_TcpIsConnected	4

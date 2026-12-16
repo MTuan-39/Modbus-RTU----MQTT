@@ -1,0 +1,3 @@
+../FreeRTOS/src/os_sync.c:11:18:OS_Sync_Init	24	static
+../FreeRTOS/src/os_sync.c:27:6:OS_Sync_Lock	24	static,ignoring_inline_asm
+../FreeRTOS/src/os_sync.c:43:6:OS_Sync_Unlock	24	static,ignoring_inline_asm

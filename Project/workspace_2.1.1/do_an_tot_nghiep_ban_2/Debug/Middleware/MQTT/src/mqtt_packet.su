@@ -1,0 +1,14 @@
+../Middleware/MQTT/src/mqtt_packet.c:20:15:MQTT_CalcRemLenBytes	16	static
+../Middleware/MQTT/src/mqtt_packet.c:38:15:MQTT_WriteRemLen	24	static
+../Middleware/MQTT/src/mqtt_packet.c:56:13:MQTT_WriteU16BE	16	static
+../Middleware/MQTT/src/mqtt_packet.c:63:17:MQTT_ReadU16BE	16	static
+../Middleware/MQTT/src/mqtt_packet.c:69:15:MQTT_WriteString	24	static
+../Middleware/MQTT/src/mqtt_packet.c:79:18:MQTT_Packet_EncodeConnect	64	static
+../Middleware/MQTT/src/mqtt_packet.c:179:18:MQTT_Packet_EncodePublish	56	static
+../Middleware/MQTT/src/mqtt_packet.c:268:18:MQTT_Packet_EncodePubAck	24	static
+../Middleware/MQTT/src/mqtt_packet.c:293:18:MQTT_Packet_EncodePingReq	24	static
+../Middleware/MQTT/src/mqtt_packet.c:316:18:MQTT_Packet_EncodeDisconnect	24	static
+../Middleware/MQTT/src/mqtt_packet.c:339:21:MQTT_Packet_InspectStream	56	static
+../Middleware/MQTT/src/mqtt_packet.c:405:18:MQTT_Packet_DecodeConnAck	24	static
+../Middleware/MQTT/src/mqtt_packet.c:438:18:MQTT_Packet_DecodePubAck	32	static
+../Middleware/MQTT/src/mqtt_packet.c:464:18:MQTT_Packet_DecodePingResp	16	static

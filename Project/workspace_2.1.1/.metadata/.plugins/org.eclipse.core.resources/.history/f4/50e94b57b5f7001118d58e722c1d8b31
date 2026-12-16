@@ -1,0 +1,48 @@
+/*
+ * modbus_config.h
+ *
+ *  Created on: Oct 6, 2026
+ *      Author: Admin
+ */
+
+#ifndef MODBUS_CONFIG_H_
+#define MODBUS_CONFIG_H_
+
+/*
+ * modbus_config.h
+ *
+ * Cấu hình tham số Modbus RTU và Slave SHT20
+ */
+#include <stdint.h>
+
+/* Tham số thời gian và retry cho Modbus RTU */
+#define MODBUS_TX_TIMEOUT_MS         50U
+#define MODBUS_RX_TIMEOUT_MS         150U
+#define MODBUS_INTER_FRAME_MS        20U
+#define MODBUS_MAX_RETRY             3U
+
+/* Mã hàm Modbus chuẩn */
+#define MODBUS_FC_READ_HOLDING_REGS  0x03U
+#define MODBUS_FC_READ_INPUT_REGS    0x04U
+#define MODBUS_FC_EXCEPTION_MASK     0x80U
+
+/* =========================================================
+ * Cấu hình Slave: Cảm biến nhiệt độ - độ ẩm SHT20 RS485
+ * (Thông số thực tế: 9600-8-N-1, ID=1, FC=0x03, scale /100)
+ * ========================================================= */
+#define SHT20_SLAVE_ID               0x01U
+#define SHT20_FUNCTION_CODE          MODBUS_FC_READ_HOLDING_REGS
+
+/* Bản đồ thanh ghi của SHT20 */
+#define SHT20_REG_SLAVE_ID           0x0000U
+#define SHT20_REG_TEMPERATURE        0x0001U
+#define SHT20_REG_HUMIDITY           0x0002U
+#define SHT20_REG_BAUDRATE           0x0003U
+
+/* Khung đọc mặc định: đọc đồng thời Nhiệt độ & Độ ẩm */
+#define SHT20_READ_START_REG         SHT20_REG_TEMPERATURE
+#define SHT20_READ_REG_COUNT         0x0002U
+#define SHT20_SCALE_DIVISOR          100.0f
+
+#endif /* MODBUS_CONFIG_H_ */
+

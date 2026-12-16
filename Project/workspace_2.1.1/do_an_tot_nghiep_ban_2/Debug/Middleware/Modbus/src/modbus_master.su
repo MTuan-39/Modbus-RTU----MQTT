@@ -1,0 +1,3 @@
+../Middleware/Modbus/src/modbus_master.c:13:18:ModbusMaster_Init	8	static
+../Middleware/Modbus/src/modbus_master.c:25:6:ModbusMaster_IsBusy	4	static
+../Middleware/Modbus/src/modbus_master.c:30:17:ModbusMaster_ExecuteRead	296	static

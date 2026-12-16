@@ -1,0 +1,9 @@
+../services/src/storage_service.c:23:16:Storage_FindIndexById	24	static
+../services/src/storage_service.c:35:18:StorageService_Init	8	static
+../services/src/storage_service.c:43:16:StorageService_GetState	4	static
+../services/src/storage_service.c:48:18:StorageService_Write	32	static
+../services/src/storage_service.c:87:18:StorageService_ReadById	32	static
+../services/src/storage_service.c:117:18:StorageService_ReadByIndex	24	static
+../services/src/storage_service.c:146:10:StorageService_GetEntryCount	16	static
+../services/src/storage_service.c:155:18:StorageService_ClearUpdatedFlag	24	static
+../services/src/storage_service.c:177:18:StorageService_InvalidateBySlave	24	static

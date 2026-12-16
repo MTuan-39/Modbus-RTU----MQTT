@@ -1,0 +1,5 @@
+../FreeRTOS/src/system_task.c:21:13:SystemTask_Entry	1
+../FreeRTOS/src/system_task.c:45:18:SystemTask_Create	3
+../FreeRTOS/src/system_task.c:71:14:SystemTask_GetHandle	1
+../FreeRTOS/src/system_task.c:76:10:SystemTask_GetHeartbeat	1
+../FreeRTOS/src/system_task.c:81:10:SystemTask_GetStackHighWaterMark	2

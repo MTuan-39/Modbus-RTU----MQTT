@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Move &apos;mnt_user-data_outputs_U1_Fan_PWM_main.c&apos; to &apos;PWM&apos;" description="Move &apos;mnt_user-data_outputs_U1_Fan_PWM_main.c&apos; to &apos;PWM&apos;" destination="/PWM" element1="/files/mnt_user-data_outputs_U1_Fan_PWM_main.c" flags="7" id="org.eclipse.ltk.core.refactoring.move.resources" resources="1" stamp="1796459447766" updateReferences="true"/>
+</session>

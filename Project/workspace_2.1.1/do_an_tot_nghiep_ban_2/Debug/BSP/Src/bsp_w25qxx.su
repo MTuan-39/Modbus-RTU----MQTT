@@ -1,0 +1,13 @@
+../BSP/Src/bsp_w25qxx.c:29:13:W25QXX_CS_Low	8	static
+../BSP/Src/bsp_w25qxx.c:39:13:W25QXX_CS_High	8	static
+../BSP/Src/bsp_w25qxx.c:49:16:W25QXX_IsRangeValid	16	static
+../BSP/Src/bsp_w25qxx.c:68:26:W25QXX_SendAddress	24	static
+../BSP/Src/bsp_w25qxx.c:91:19:BSP_W25QXX_Init	40	static
+../BSP/Src/bsp_w25qxx.c:123:19:BSP_W25QXX_ReadID	24	static
+../BSP/Src/bsp_w25qxx.c:166:19:BSP_W25QXX_ReadStatus	24	static
+../BSP/Src/bsp_w25qxx.c:201:19:BSP_W25QXX_WaitReady	24	static
+../BSP/Src/bsp_w25qxx.c:231:19:BSP_W25QXX_WriteEnable	16	static
+../BSP/Src/bsp_w25qxx.c:277:19:BSP_W25QXX_Read	40	static
+../BSP/Src/bsp_w25qxx.c:339:19:BSP_W25QXX_WritePage	32	static
+../BSP/Src/bsp_w25qxx.c:405:19:BSP_W25QXX_Write	48	static
+../BSP/Src/bsp_w25qxx.c:455:19:BSP_W25QXX_EraseSector	24	static

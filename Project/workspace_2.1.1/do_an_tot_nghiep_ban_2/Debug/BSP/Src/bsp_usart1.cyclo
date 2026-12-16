@@ -1,0 +1,4 @@
+../BSP/Src/bsp_usart1.c:19:13:BSP_USART1_Clock_Init	1
+../BSP/Src/bsp_usart1.c:26:13:BSP_USART1_GPIO_Init	1
+../BSP/Src/bsp_usart1.c:45:19:BSP_USART1_Init	1
+../BSP/Src/bsp_usart1.c:69:21:BSP_USART1_GetHandle	1

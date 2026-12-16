@@ -1,0 +1,261 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 5: Ethernet LAN8720A + LwIP (IP tĩnh 192.168.10.100) + Ping + TCP Client
+ * Chạy song song với ModbusTask (SHT20) và Diagnostics trên FreeRTOS
+ */
+#include "mqtt_service.h"
+#include "mqtt_task.h"
+
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "gpio_hw.h"
+#include "bsp_button.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "freertos_hooks.h"
+#include "task_manager.h"
+#include "modbus_task.h"
+
+#include "log.h"
+#include "diagnostics.h"
+#include "config_service.h"
+#include "storage_service.h"
+#include "modbus_master.h"
+#include "modbus_service.h"
+
+#include "network_config.h"
+#include "network_port.h"
+#include "connection_manager.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#define APP_LOG_TAG                 "APP"
+#define TEST_DATA_ID_TEMP           0x0101U
+#define TEST_DATA_ID_HUMI           0x0102U
+
+#define MONITOR_TASK_NAME           "MonitorTask"
+#define MONITOR_TASK_STACK_WORDS    768U    /* 3072 bytes (đủ rộng cho TCP socket test) */
+#define MONITOR_TASK_PRIORITY       2U
+#define MONITOR_TASK_PERIOD_MS      20U
+#define MONITOR_REPORT_PERIOD_MS    2000U
+
+/* Biến soi trực tiếp trên Live Expressions của STM32CubeIDE */
+TaskManager_Stats_t        g_day5_tm_stats;
+Diag_Stats_t               g_day5_diag_stats;
+ConnectionManager_Status_t g_day5_net_status;
+
+volatile float             g_day5_temp_c       = 0.0f;
+volatile float             g_day5_humi_rh      = 0.0f;
+volatile bool              g_day5_data_valid   = false;
+volatile uint32_t          g_day5_mon_hb       = 0UL;
+
+volatile uint32_t          g_day5_tcp_ok_cnt   = 0UL;
+volatile uint32_t          g_day5_tcp_err_cnt  = 0UL;
+volatile uint8_t           g_day5_tcp_last_err = 0U;
+volatile char              g_day5_tcp_last_rx[64] = {0};
+
+volatile MQTT_Service_Stats_t g_day6_mqtt_stats;
+volatile Diag_Stats_t         g_day6_diag_stats;
+volatile TaskManager_Stats_t  g_day6_tm_stats;
+volatile uint32_t             g_day6_mqtt_hb = 0UL;
+
+extern void xPortSysTickHandler(void);
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+    {
+        xPortSysTickHandler();
+    }
+}
+
+static void App_UpdateSensorSnapshot(void)
+{
+    Storage_DataRecord_t rec_t;
+    Storage_DataRecord_t rec_h;
+
+    if ((StorageService_ReadById(TEST_DATA_ID_TEMP, &rec_t) == GW_OK) &&
+        (StorageService_ReadById(TEST_DATA_ID_HUMI, &rec_h) == GW_OK))
+    {
+        g_day5_temp_c     = rec_t.value;
+        g_day5_humi_rh    = rec_h.value;
+        g_day5_data_valid = (rec_t.valid && rec_h.valid);
+    }
+}
+
+/* Bấm BUTTON 1 (PE4): Mở kết nối TCP -> gửi bản tin SHT20 -> chờ phản hồi (tối đa 1s) -> đóng */
+static void App_RunTcpClientTest(void)
+{
+    Net_TcpSocket_t tcp;
+    NetworkPort_TcpInit(&tcp);
+
+    if (!ConnectionManager_IsNetworkReady())
+    {
+        g_day5_tcp_err_cnt++;
+        g_day5_tcp_last_err = (uint8_t)GW_ERR_NETWORK;
+        LOG_W(APP_LOG_TAG, "[TCP] Network not ready (Link DOWN)");
+        return;
+    }
+
+    LOG_I(APP_LOG_TAG, "[TCP] Connecting to %s:%u ...",
+          NET_TEST_TCP_SERVER_IP, (unsigned int)NET_TEST_TCP_SERVER_PORT);
+
+    Gateway_Status_t st = NetworkPort_TcpConnect(
+        &tcp,
+        NET_TEST_TCP_SERVER_IP,
+        NET_TEST_TCP_SERVER_PORT,
+        NET_TCP_CONNECT_TIMEOUT_MS
+    );
+
+    if (st != GW_OK)
+    {
+        g_day5_tcp_err_cnt++;
+        g_day5_tcp_last_err = (uint8_t)st;
+        LOG_E(APP_LOG_TAG, "[TCP] Connect FAILED (err=%u)", (unsigned int)st);
+        return;
+    }
+
+    /* Đóng gói bản tin text kèm nhiệt độ/độ ẩm thực tế */
+    char tx_msg[96];
+    int32_t t_x100 = (int32_t)(g_day5_temp_c * 100.0f);
+    int32_t h_x100 = (int32_t)(g_day5_humi_rh * 100.0f);
+    int32_t t_dec  = (t_x100 >= 0) ? (t_x100 % 100) : (-(t_x100 % 100));
+    int32_t h_dec  = (h_x100 >= 0) ? (h_x100 % 100) : (-(h_x100 % 100));
+
+    int len = snprintf(
+        tx_msg, sizeof(tx_msg),
+        "STM32F407 Gateway TCP OK | Valid=%u | Temp=%ld.%02ld C | Humi=%ld.%02ld %%RH\r\n",
+        (unsigned int)g_day5_data_valid,
+        (long)(t_x100 / 100), (long)t_dec,
+        (long)(h_x100 / 100), (long)h_dec
+    );
+
+    uint16_t sent = 0U;
+    st = NetworkPort_TcpSend(&tcp, (const uint8_t *)tx_msg, (uint16_t)len,
+                             &sent, NET_TCP_SEND_TIMEOUT_MS);
+
+    if (st == GW_OK)
+    {
+        g_day5_tcp_ok_cnt++;
+        g_day5_tcp_last_err = (uint8_t)GW_OK;
+        LOG_I(APP_LOG_TAG, "[TCP] Sent %u bytes OK", (unsigned int)sent);
+
+        /* Chờ tối đa 1 giây xem Hercules TCP Server có gửi chuỗi phản hồi lại không */
+        uint8_t rx_buf[sizeof(g_day5_tcp_last_rx)];
+        uint16_t rx_len = 0U;
+        if ((NetworkPort_TcpRecv(&tcp, rx_buf, sizeof(rx_buf) - 1U, &rx_len,
+                                 NET_TCP_RECV_TIMEOUT_MS) == GW_OK) && (rx_len > 0U))
+        {
+            rx_buf[rx_len] = '\0';
+            memcpy((void *)g_day5_tcp_last_rx, rx_buf, rx_len + 1U);
+            LOG_I(APP_LOG_TAG, "[TCP] Recv %u bytes: %s", (unsigned int)rx_len, (char *)rx_buf);
+        }
+    }
+    else
+    {
+        g_day5_tcp_err_cnt++;
+        g_day5_tcp_last_err = (uint8_t)st;
+        LOG_E(APP_LOG_TAG, "[TCP] Send FAILED (err=%u)", (unsigned int)st);
+    }
+
+    NetworkPort_TcpClose(&tcp);
+}
+
+static void MonitorTask_Entry(void *pvParameters)
+{
+    (void)pvParameters;
+
+    /* Khởi tạo Ethernet LAN8720A + LwIP sau khi FreeRTOS Scheduler đã chạy */
+    (void)ConnectionManager_Init();
+    ConnectionManager_GetStatus(&g_day5_net_status);
+
+    TickType_t last_wake_tick = xTaskGetTickCount();
+    const TickType_t period_ticks = pdMS_TO_TICKS(MONITOR_TASK_PERIOD_MS);
+    uint32_t last_report_ms = HAL_GetTick();
+
+    for (;;)
+    {
+        uint32_t now_ms = HAL_GetTick();
+        g_day5_mon_hb++;
+
+        /* Theo dõi Link Up/Down mỗi 500ms */
+        ConnectionManager_Process(now_ms);
+        BSP_Button_Update();
+
+        /* Nút 1 (PE4): Mở kết nối TCP test gửi bản tin tới 192.168.10.1:5000 */
+        if (BSP_Button_TakePressed(BSP_BUTTON_1))
+        {
+            App_RunTcpClientTest();
+        }
+
+        /* Cập nhật biến giám sát định kỳ mỗi 2 giây */
+        if ((uint32_t)(now_ms - last_report_ms) >= MONITOR_REPORT_PERIOD_MS)
+        {
+            last_report_ms = now_ms;
+            App_UpdateSensorSnapshot();
+            Diagnostics_GetStats(&g_day5_diag_stats);
+            TaskManager_GetStats(&g_day5_tm_stats);
+            ConnectionManager_GetStatus(&g_day5_net_status);
+            TaskManager_LogStats();
+        }
+
+        vTaskDelayUntil(&last_wake_tick, period_ticks);
+    }
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+    (void)GPIO_HW_Init();
+    BSP_Button_Init();
+
+    /* 1. Khởi tạo Log USART1 */
+    (void)Log_Init(LOG_LEVEL_DEBUG);
+    Log_WriteRaw("\r\n========================================\r\n");
+    LOG_I(APP_LOG_TAG, "STM32F407 Gateway - Day 5 Ethernet/LwIP Test");
+
+    /* 2. Khởi tạo Services cốt lõi */
+    (void)Diagnostics_Init();
+
+    if ((ConfigService_Init()  != GW_OK) ||
+        (StorageService_Init() != GW_OK) ||
+        (ModbusMaster_Init()   != GW_OK) ||
+        (ModbusService_Init()  != GW_OK) ||
+        (ModbusService_Start() != GW_OK))
+    {
+        LOG_E(APP_LOG_TAG, "Core services init FAILED!");
+        while (1) { }
+    }
+
+    /* 3. Khởi tạo Mutex + ModbusTask */
+    if (TaskManager_Init() != GW_OK)
+    {
+        LOG_E(APP_LOG_TAG, "TaskManager_Init FAILED!");
+        while (1) { }
+    }
+
+    /* 4. Tạo MonitorTask (khởi động LwIP + giám sát Link + test TCP) */
+    TaskHandle_t mon_handle = NULL;
+    if (xTaskCreate(MonitorTask_Entry,
+                    MONITOR_TASK_NAME,
+                    MONITOR_TASK_STACK_WORDS,
+                    NULL,
+                    MONITOR_TASK_PRIORITY,
+                    &mon_handle) != pdPASS)
+    {
+        LOG_E(APP_LOG_TAG, "MonitorTask create FAILED!");
+        while (1) { }
+    }
+    (void)TaskManager_RegisterHandle(TM_TASK_SYSTEM, mon_handle);
+
+    /* 5. Bắt đầu chạy FreeRTOS Scheduler */
+    TaskManager_StartScheduler();
+
+    while (1) { }
+}

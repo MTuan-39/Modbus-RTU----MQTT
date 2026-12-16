@@ -1,0 +1,13 @@
+../services/src/modbus_service.c:20:13:ModbusService_IsTimeDue	1
+../services/src/modbus_service.c:26:13:ModbusService_UpdateModuleState	7
+../services/src/modbus_service.c:49:13:ModbusService_PollSingleSlave	9
+../services/src/modbus_service.c:153:18:ModbusService_Init	5
+../services/src/modbus_service.c:185:18:ModbusService_Start	3
+../services/src/modbus_service.c:197:18:ModbusService_Stop	2
+../services/src/modbus_service.c:208:18:ModbusService_Pause	3
+../services/src/modbus_service.c:220:18:ModbusService_Resume	2
+../services/src/modbus_service.c:232:6:ModbusService_Process	7
+../services/src/modbus_service.c:264:16:ModbusService_GetState	1
+../services/src/modbus_service.c:269:9:ModbusService_GetSlaveCount	1
+../services/src/modbus_service.c:274:18:ModbusService_GetSlaveRuntime	4
+../services/src/modbus_service.c:296:18:ModbusService_GetSlaveRuntimeByIndex	3

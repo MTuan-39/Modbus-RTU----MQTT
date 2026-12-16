@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;do_an_tot_nghiep/Config/clock_config.h&apos; to &apos;system_clock_config.h&apos;" description="Rename resource &apos;clock_config.h&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="Config/clock_config.h" name="system_clock_config.h" stamp="1791781184876" updateReferences="true"/>
+</session>

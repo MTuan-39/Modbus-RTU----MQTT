@@ -1,0 +1,5 @@
+../services/src/connection_manager.c:24:18:ConnectionManager_Init	6
+../services/src/connection_manager.c:82:6:ConnectionManager_Process	11
+../services/src/connection_manager.c:137:6:ConnectionManager_IsNetworkReady	3
+../services/src/connection_manager.c:142:16:ConnectionManager_GetState	1
+../services/src/connection_manager.c:147:6:ConnectionManager_GetStatus	2

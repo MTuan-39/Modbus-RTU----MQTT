@@ -1,0 +1,11 @@
+../App/Src/gateway_app.c:51:13:GatewayApp_CheckAllSlavesOnline	48	static
+../App/Src/gateway_app.c:77:13:GatewayApp_EvaluateState	24	static
+../App/Src/gateway_app.c:102:13:GatewayApp_UpdateLEDs	16	static
+../App/Src/gateway_app.c:167:13:GatewayApp_HandleButtons	8	static
+../App/Src/gateway_app.c:195:13:GatewayApp_UpdateSnapshot	56	static
+../App/Src/gateway_app.c:225:18:GatewayApp_Init	40	static
+../App/Src/gateway_app.c:300:6:GatewayApp_Run	8	static
+../App/Src/gateway_app.c:311:6:GatewayApp_OnSchedulerStarted	24	static
+../App/Src/gateway_app.c:332:6:GatewayApp_Process	72	static
+../App/Src/gateway_app.c:374:23:GatewayApp_GetState	4	static
+../App/Src/gateway_app.c:379:6:GatewayApp_GetSnapshot	16	static

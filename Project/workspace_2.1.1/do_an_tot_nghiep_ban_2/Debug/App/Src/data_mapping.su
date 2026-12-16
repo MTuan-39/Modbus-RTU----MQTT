@@ -1,0 +1,4 @@
+../App/Src/data_mapping.c:10:17:DataMapping_ApplyByteOrder	16	static
+../App/Src/data_mapping.c:20:17:DataMapping_CombineWords	32	static
+../App/Src/data_mapping.c:38:25:DataMapping_DecodeItem	64	static
+../App/Src/data_mapping.c:166:18:DataMapping_ProcessRegisters	80	static

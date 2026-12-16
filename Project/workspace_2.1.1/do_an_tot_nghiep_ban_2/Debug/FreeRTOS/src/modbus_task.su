@@ -1,0 +1,5 @@
+../FreeRTOS/src/modbus_task.c:21:13:ModbusTask_Entry	32	static
+../FreeRTOS/src/modbus_task.c:46:18:ModbusTask_Create	24	static
+../FreeRTOS/src/modbus_task.c:71:14:ModbusTask_GetHandle	4	static
+../FreeRTOS/src/modbus_task.c:76:10:ModbusTask_GetHeartbeat	4	static
+../FreeRTOS/src/modbus_task.c:81:10:ModbusTask_GetStackHighWaterMark	8	static

@@ -1,0 +1,2 @@
+../BSP/Src/bsp_lan8720a.c:12:19:BSP_LAN8720_ReadID	5
+../BSP/Src/bsp_lan8720a.c:49:19:BSP_LAN8720_GetLink	5

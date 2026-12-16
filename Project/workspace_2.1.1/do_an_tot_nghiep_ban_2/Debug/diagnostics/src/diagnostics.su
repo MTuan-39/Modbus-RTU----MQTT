@@ -1,0 +1,17 @@
+../diagnostics/src/diagnostics.c:51:13:Diagnostics_SourceToStr	16	static
+../diagnostics/src/diagnostics.c:67:13:Diag_CopyMsg	24	static
+../diagnostics/src/diagnostics.c:82:13:Diag_IsSameIncident	16	static
+../diagnostics/src/diagnostics.c:92:13:Diag_LogNewRecord	56	static
+../diagnostics/src/diagnostics.c:135:13:Diag_CheckAndUpdateDuplicate	24	static
+../diagnostics/src/diagnostics.c:179:13:Diag_SaveToRam	32	static
+../diagnostics/src/diagnostics.c:195:13:Diag_AddToFlashCache	32	static
+../diagnostics/src/diagnostics.c:213:13:Diag_RecoverFromFlash	136	static
+../diagnostics/src/diagnostics.c:275:18:Diagnostics_Init	48	static
+../diagnostics/src/diagnostics.c:320:21:Diagnostics_ReportError	152	static
+../diagnostics/src/diagnostics.c:440:18:Diagnostics_GetNextPending	32	static
+../diagnostics/src/diagnostics.c:482:18:Diagnostics_ConfirmPublished	24	static
+../diagnostics/src/diagnostics.c:529:18:Diagnostics_AbortPublish	24	static
+../diagnostics/src/diagnostics.c:562:18:Diagnostics_ReclaimFlash	8	static
+../diagnostics/src/diagnostics.c:567:18:Diagnostics_ClearAll	24	static
+../diagnostics/src/diagnostics.c:586:16:Diagnostics_GetState	4	static
+../diagnostics/src/diagnostics.c:591:6:Diagnostics_GetStats	24	static

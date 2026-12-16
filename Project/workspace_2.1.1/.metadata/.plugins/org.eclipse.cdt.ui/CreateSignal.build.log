@@ -1,0 +1,10 @@
+13:18:36 **** Incremental Build of configuration Debug for project CreateSignal ****
+make -j8 all 
+arm-none-eabi-size  CreateSignal.elf 
+   text	   data	    bss	    dec	    hex	filename
+  34092	     16	   6328	  40436	   9df4	CreateSignal.elf
+Finished building: default.size.stdout
+ 
+
+13:18:36 Build Finished. 0 errors, 0 warnings. (took 286ms)
+

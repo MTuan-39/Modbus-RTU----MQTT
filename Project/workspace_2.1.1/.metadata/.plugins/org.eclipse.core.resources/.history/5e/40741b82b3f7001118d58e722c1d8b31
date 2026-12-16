@@ -1,0 +1,41 @@
+/*
+ * sht20.h
+ */
+
+#ifndef DRIVERS_DEVICES_Slave_Sensor_SHT20_H_
+#define DRIVERS_DEVICES_Slave_Sensor_SHT20_H_
+
+#include <stdint.h>
+
+typedef enum
+{
+    SHT20_OK = 0,
+    SHT20_ERR_PARAM,
+    SHT20_ERR_COMM,
+    SHT20_ERR_FRAME,
+    SHT20_ERR_EXCEPTION,
+    SHT20_ERR_CRC
+} SHT20_Status_t;
+
+typedef struct
+{
+    int16_t  raw_temp;        /* Giá trị thô thanh ghi 0x0001 (có dấu) */
+    uint16_t raw_humi;        /* Giá trị thô thanh ghi 0x0002 */
+    float    temperature_c;   /* Nhiệt độ (°C) */
+    float    humidity_rh;     /* Độ ẩm (%RH) */
+    uint8_t  exception_code;  /* Mã lỗi Modbus Exception (nếu có) */
+} SHT20_Data_t;
+
+/* Khởi tạo driver SHT20 (gọi BSP_USART2_Init) */
+SHT20_Status_t SHT20_Init(void);
+
+/* Đọc nhiệt độ và độ ẩm từ Slave ID mặc định trong modbus_config.h */
+SHT20_Status_t SHT20_Read(SHT20_Data_t *data);
+
+/* Đọc nhiệt độ và độ ẩm theo Slave ID chỉ định */
+SHT20_Status_t SHT20_ReadByAddress(
+    uint8_t slave_id,
+    SHT20_Data_t *data
+);
+
+#endif /* DRIVERS_DEVICES_Slave_Sensor_SHT20_H_ */

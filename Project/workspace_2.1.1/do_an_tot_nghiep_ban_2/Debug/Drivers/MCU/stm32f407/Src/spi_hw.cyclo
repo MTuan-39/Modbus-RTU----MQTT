@@ -1,0 +1,6 @@
+../Drivers/MCU/stm32f407/Src/spi_hw.c:20:13:SPI_HW_Clock_Init	1
+../Drivers/MCU/stm32f407/Src/spi_hw.c:27:13:SPI_HW_GPIO_Init	1
+../Drivers/MCU/stm32f407/Src/spi_hw.c:45:19:SPI_HW_Init	1
+../Drivers/MCU/stm32f407/Src/spi_hw.c:73:19:SPI_HW_Transmit	3
+../Drivers/MCU/stm32f407/Src/spi_hw.c:93:19:SPI_HW_Receive	3
+../Drivers/MCU/stm32f407/Src/spi_hw.c:113:19:SPI_HW_TransmitReceive	4

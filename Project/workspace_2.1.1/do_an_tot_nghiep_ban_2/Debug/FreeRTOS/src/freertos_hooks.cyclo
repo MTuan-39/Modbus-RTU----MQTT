@@ -1,0 +1,2 @@
+../FreeRTOS/src/freertos_hooks.c:13:6:vApplicationStackOverflowHook	2
+../FreeRTOS/src/freertos_hooks.c:31:6:vApplicationMallocFailedHook	1

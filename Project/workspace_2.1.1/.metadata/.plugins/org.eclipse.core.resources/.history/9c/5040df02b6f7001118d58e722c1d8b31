@@ -1,0 +1,30 @@
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "sht20.h"
+
+volatile SHT20_Data_t   g_sht20_data   = {0};
+volatile SHT20_Status_t g_sht20_status = SHT20_OK;
+
+/* Nếu project bản 2 đã có stm32f4xx_it.c chứa SysTick_Handler và báo lỗi trùng thì xóa hàm này đi */
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+    SHT20_Init();
+
+    while (1)
+    {
+        SHT20_Data_t tmp;
+        g_sht20_status = SHT20_Read(&tmp);
+        if (g_sht20_status == SHT20_OK)
+        {
+            g_sht20_data = tmp;
+        }
+        HAL_Delay(1000U);
+    }
+}

@@ -1,0 +1,6 @@
+../Drivers/MCU/stm32f407/Src/spi_hw.c:20:13:SPI_HW_Clock_Init	16	static
+../Drivers/MCU/stm32f407/Src/spi_hw.c:27:13:SPI_HW_GPIO_Init	32	static
+../Drivers/MCU/stm32f407/Src/spi_hw.c:45:19:SPI_HW_Init	8	static
+../Drivers/MCU/stm32f407/Src/spi_hw.c:73:19:SPI_HW_Transmit	24	static
+../Drivers/MCU/stm32f407/Src/spi_hw.c:93:19:SPI_HW_Receive	24	static
+../Drivers/MCU/stm32f407/Src/spi_hw.c:113:19:SPI_HW_TransmitReceive	32	static

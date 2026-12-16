@@ -1,0 +1,2 @@
+../Middleware/Modbus/src/modbus_crc.c:13:10:Modbus_CRC16_Compute	6
+../Middleware/Modbus/src/modbus_crc.c:41:6:Modbus_CRC16_Verify	3

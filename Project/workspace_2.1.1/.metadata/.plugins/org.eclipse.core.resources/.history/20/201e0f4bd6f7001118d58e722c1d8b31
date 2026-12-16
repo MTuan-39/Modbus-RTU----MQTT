@@ -1,0 +1,92 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 2: Luồng khép kín Modbus Polling -> Data Mapping -> Storage (RAM)
+ */
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "config_service.h"
+#include "modbus_master.h"
+#include "storage_service.h"
+#include "modbus_service.h"
+
+#define TEST_SLAVE_ID        0x01U
+#define TEST_DATA_ID_TEMP    0x0101U
+#define TEST_DATA_ID_HUMI    0x0102U
+
+/* Snapshot đầy đủ để soi trong Live Expressions */
+Storage_DataRecord_t  g_day2_rec_temp;
+Storage_DataRecord_t  g_day2_rec_humi;
+Modbus_SlaveRuntime_t g_day2_slave_rt;
+
+/* Biến theo dõi nhanh trên Live Expressions */
+volatile float               g_day2_temp_c        = 0.0f;
+volatile float               g_day2_humi_rh       = 0.0f;
+volatile bool                g_day2_temp_valid    = false;
+volatile bool                g_day2_humi_valid    = false;
+volatile uint16_t            g_day2_ram_entries   = 0U;
+volatile Module_State_t      g_day2_service_state = MODULE_STATE_UNINIT;
+volatile Modbus_SlaveState_t g_day2_slave_state   = MODBUS_SLAVE_UNKNOWN;
+volatile uint32_t            g_day2_ok_cnt        = 0U;
+volatile uint32_t            g_day2_fail_cnt      = 0U;
+volatile uint32_t            g_day2_retry_total   = 0U;
+volatile uint32_t            g_day2_offline_cnt   = 0U;
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+
+    /* Khởi tạo đúng thứ tự phân tầng */
+    if ((ConfigService_Init()  != GW_OK) ||
+        (StorageService_Init() != GW_OK) ||
+        (ModbusMaster_Init()   != GW_OK) ||
+        (ModbusService_Init()  != GW_OK))
+    {
+        while (1) { }
+    }
+
+    if (ModbusService_Start() != GW_OK)
+    {
+        while (1) { }
+    }
+
+    while (1)
+    {
+        /* Lập lịch Polling non-blocking theo tick ms */
+        ModbusService_Process(HAL_GetTick());
+
+        /* Cập nhật biến giám sát trạng thái Modbus Service & Slave */
+        g_day2_service_state = ModbusService_GetState();
+        g_day2_ram_entries   = StorageService_GetEntryCount();
+
+        if (ModbusService_GetSlaveRuntime(TEST_SLAVE_ID, &g_day2_slave_rt) == GW_OK)
+        {
+            g_day2_slave_state = g_day2_slave_rt.state;
+            g_day2_ok_cnt      = g_day2_slave_rt.ok_count;
+            g_day2_fail_cnt    = g_day2_slave_rt.fail_count;
+            g_day2_retry_total = g_day2_slave_rt.retry_total;
+            g_day2_offline_cnt = g_day2_slave_rt.offline_count;
+        }
+
+        /* Đọc bản sao dữ liệu đã giải mã từ RAM Storage theo Data ID */
+        if (StorageService_ReadById(TEST_DATA_ID_TEMP, &g_day2_rec_temp) == GW_OK)
+        {
+            g_day2_temp_c     = g_day2_rec_temp.value;
+            g_day2_temp_valid = g_day2_rec_temp.valid;
+        }
+
+        if (StorageService_ReadById(TEST_DATA_ID_HUMI, &g_day2_rec_humi) == GW_OK)
+        {
+            g_day2_humi_rh    = g_day2_rec_humi.value;
+            g_day2_humi_valid = g_day2_rec_humi.valid;
+        }
+
+        HAL_Delay(10U);
+    }
+}

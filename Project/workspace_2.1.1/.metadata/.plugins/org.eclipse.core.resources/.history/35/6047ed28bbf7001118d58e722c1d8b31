@@ -1,0 +1,21 @@
+/*
+ * app_main.c
+ */
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+
+    while (1)
+    {
+        HAL_Delay(1000U);
+    }
+}

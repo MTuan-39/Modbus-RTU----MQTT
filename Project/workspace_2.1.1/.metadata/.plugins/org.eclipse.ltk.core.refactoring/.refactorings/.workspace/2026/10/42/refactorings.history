@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Delete resource &apos;do_an_tot_nghiep/Drivers/MCU/stm32f407/Src/system_clock_hw.c&apos;" deleteContents="false" description="Delete resource &apos;do_an_tot_nghiep/Drivers/MCU/stm32f407/Src/system_clock_hw.c&apos;" element1="/do_an_tot_nghiep/Drivers/MCU/stm32f407/Src/system_clock_hw.c" flags="7" id="org.eclipse.ltk.core.refactoring.delete.resources" resources="1" stamp="1791781484036"/>
+</session>

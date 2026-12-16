@@ -1,0 +1,4 @@
+../Drivers/MCU/stm32f407/Src/gpio_hw.c:12:19:GPIO_HW_Init	32	static
+../Drivers/MCU/stm32f407/Src/gpio_hw.c:46:6:GPIO_HW_WritePin	16	static
+../Drivers/MCU/stm32f407/Src/gpio_hw.c:53:15:GPIO_HW_ReadPin	16	static
+../Drivers/MCU/stm32f407/Src/gpio_hw.c:59:6:GPIO_HW_TogglePin	16	static

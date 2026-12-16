@@ -1,0 +1,5 @@
+config/gateway_v1/cdt.launchMode=run
+config/gateway_v1/cdt.toolChain.id=gcc-x86_64-C\:/msys64/ucrt64/bin/gcc.exe
+config/gateway_v1/cdt.toolChain.type=org.eclipse.cdt.build.gcc
+config/gateway_v1/stdbuild.build.container=/gateway_v1/build/default
+eclipse.preferences.version=1

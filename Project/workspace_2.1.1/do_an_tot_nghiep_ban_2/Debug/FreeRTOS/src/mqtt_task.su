@@ -1,0 +1,5 @@
+../FreeRTOS/src/mqtt_task.c:21:13:MqttTask_Entry	24	static
+../FreeRTOS/src/mqtt_task.c:42:18:MqttTask_Create	24	static
+../FreeRTOS/src/mqtt_task.c:68:14:MqttTask_GetHandle	4	static
+../FreeRTOS/src/mqtt_task.c:73:10:MqttTask_GetHeartbeat	4	static
+../FreeRTOS/src/mqtt_task.c:78:10:MqttTask_GetStackHighWaterMark	8	static

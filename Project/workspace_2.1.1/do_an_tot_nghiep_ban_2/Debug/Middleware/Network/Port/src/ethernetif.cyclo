@@ -1,0 +1,12 @@
+../Middleware/Network/Port/src/ethernetif.c:75:13:pbuf_free_custom	1
+../Middleware/Network/Port/src/ethernetif.c:84:6:HAL_ETH_MspInit	2
+../Middleware/Network/Port/src/ethernetif.c:95:6:HAL_ETH_RxAllocateCallback	2
+../Middleware/Network/Port/src/ethernetif.c:110:6:HAL_ETH_RxLinkCallback	5
+../Middleware/Network/Port/src/ethernetif.c:150:6:HAL_ETH_RxCpltCallback	3
+../Middleware/Network/Port/src/ethernetif.c:164:6:ETH_IRQHandler	1
+../Middleware/Network/Port/src/ethernetif.c:172:13:ethernetif_input_task	5
+../Middleware/Network/Port/src/ethernetif.c:200:13:low_level_init	4
+../Middleware/Network/Port/src/ethernetif.c:261:14:low_level_output	6
+../Middleware/Network/Port/src/ethernetif.c:311:7:ethernetif_init	2
+../Middleware/Network/Port/src/ethernetif.c:329:6:ethernetif_apply_link_state	12
+../Middleware/Network/Port/src/ethernetif.c:374:6:ethernetif_get_stats	2

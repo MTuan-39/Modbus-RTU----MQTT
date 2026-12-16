@@ -1,0 +1,100 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 5: Ethernet LAN8720A + LwIP (IP tĩnh 192.168.10.100) + Ping + TCP Client
+ * Chạy song song với ModbusTask (SHT20) và Diagnostics trên FreeRTOS
+ */
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "gpio_hw.h"
+#include "bsp_button.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "freertos_hooks.h"
+#include "task_manager.h"
+#include "modbus_task.h"
+
+#include "log.h"
+#include "diagnostics.h"
+#include "config_service.h"
+#include "storage_service.h"
+#include "modbus_master.h"
+#include "modbus_service.h"
+
+#include "network_config.h"
+#include "network_port.h"
+#include "connection_manager.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#define APP_LOG_TAG                 "APP"
+#define TEST_DATA_ID_TEMP           0x0101U
+#define TEST_DATA_ID_HUMI           0x0102U
+
+#define MONITOR_TASK_NAME           "MonitorTask"
+#define MONITOR_TASK_STACK_WORDS    768U    /* 3072 bytes (đủ rộng cho TCP socket test) */
+#define MONITOR_TASK_PRIORITY       2U
+#define MONITOR_TASK_PERIOD_MS      20U
+#define MONITOR_REPORT_PERIOD_MS    2000U
+
+/* Biến soi trực tiếp trên Live Expressions của STM32CubeIDE */
+TaskManager_Stats_t        g_day5_tm_stats;
+Diag_Stats_t               g_day5_diag_stats;
+ConnectionManager_Status_t g_day5_net_status;
+
+volatile float             g_day5_temp_c       = 0.0f;
+volatile float             g_day5_humi_rh      = 0.0f;
+volatile bool              g_day5_data_valid   = false;
+volatile uint32_t          g_day5_mon_hb       = 0UL;
+
+volatile uint32_t          g_day5_tcp_ok_cnt   = 0UL;
+volatile uint32_t          g_day5_tcp_err_cnt  = 0UL;
+volatile uint8_t           g_day5_tcp_last_err = 0U;
+volatile char              g_day5_tcp_last_rx[64] = {0};
+
+extern void xPortSysTickHandler(void);
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+    {
+        xPortSysTickHandler();
+    }
+}
+
+static void App_UpdateSensorSnapshot(void)
+{
+    Storage_DataRecord_t rec_t;
+    Storage_DataRecord_t rec_h;
+
+    if ((StorageService_ReadById(TEST_DATA_ID_TEMP, &rec_t) == GW_OK) &&
+        (StorageService_ReadById(TEST_DATA_ID_HUMI, &rec_h) == GW_OK))
+    {
+        g_day5_temp_c     = rec_t.value;
+        g_day5_humi_rh    = rec_h.value;
+        g_day5_data_valid = (rec_t.valid && rec_h.valid);
+    }
+}
+
+/* Bấm BUTTON 1 (PE4): Mở kết nối TCP -> gửi bản tin SHT20 -> chờ phản hồi (tối đa 1s) -> đóng */
+static void App_RunTcpClientTest(void)
+{
+    Net_TcpSocket_t tcp;
+    NetworkPort_TcpInit(&tcp);
+
+    if (!ConnectionManager_IsNetworkReady())
+    {
+        g_day5_tcp_err_cnt++;
+        g_day5_tcp_last_err = (uint8_t)GW_ERR_NETWORK;
+        LOG_W(APP_LOG_TAG, "[TCP] Network not ready (Link DOWN)");
+        return;
+    }
+
+    LOG_I(APP_LOG_TAG, "[TCP] Connecting to %s:%u ...",
+          NET_TEST_TCP_SERVER_IP, (unsigned int)NET_TEST_TCP_SERVER_PORT);
+
+    Gateway_Status_t st = NetworkPort_TcpConnect(

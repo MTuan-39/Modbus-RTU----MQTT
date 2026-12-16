@@ -1,0 +1,7 @@
+../diagnostics/src/log.c:24:20:Log_LevelToStr	16	static
+../diagnostics/src/log.c:36:13:Log_SendBytes	24	static
+../diagnostics/src/log.c:52:18:Log_Init	16	static
+../diagnostics/src/log.c:65:6:Log_SetLevel	16	static
+../diagnostics/src/log.c:70:13:Log_GetLevel	4	static
+../diagnostics/src/log.c:75:6:Log_WriteRaw	24	static
+../diagnostics/src/log.c:93:6:Log_Write	248	static

@@ -1,0 +1,10 @@
+2026-07-08 21:40:47,241 [INFO] Activator:176 - 
+
+
+2026-07-08 21:40:47,249 [INFO] Activator:177 - !SESSION log4j initialized
+2026-07-08 21:40:53,003 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 
+2026-07-08 22:31:38,091 [ERROR] AdobePublisher:162 - Exception while opening the connection: java.net.UnknownHostException: stmicroelectronics.d3.sc.omtrdc.net
+2026-07-08 22:31:38,093 [ERROR] AdobePublisher:162 - Exception while opening the connection: java.net.UnknownHostException: stmicroelectronics.d3.sc.omtrdc.net
+2026-07-08 22:31:38,093 [ERROR] AdobePublisher:162 - Exception while opening the connection: java.net.UnknownHostException: stmicroelectronics.d3.sc.omtrdc.net
+2026-07-08 22:31:38,093 [ERROR] AdobePublisher:162 - Exception while opening the connection: java.net.UnknownHostException: stmicroelectronics.d3.sc.omtrdc.net
+2026-07-08 22:31:38,093 [ERROR] AdobePublisher:162 - Exception while opening the connection: java.net.UnknownHostException: stmicroelectronics.d3.sc.omtrdc.net

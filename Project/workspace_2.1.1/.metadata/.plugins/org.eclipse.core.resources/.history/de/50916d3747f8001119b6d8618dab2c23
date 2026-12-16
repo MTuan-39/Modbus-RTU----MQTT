@@ -1,0 +1,249 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 4: Chạy đa luồng FreeRTOS (ModbusTask + MonitorTask + Mutex)
+ * Kiểm chứng không xung đột RAM/Flash/Diagnostics/Log và đo Stack High Water Mark
+ */
+#include "bsp_ethernet.h"
+
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "gpio_hw.h"
+#include "bsp_button.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "freertos_hooks.h"
+#include "task_manager.h"
+#include "modbus_task.h"
+
+#include "log.h"
+#include "diagnostics.h"
+#include "config_service.h"
+#include "storage_service.h"
+#include "modbus_master.h"
+#include "modbus_service.h"
+
+#define APP_LOG_TAG                 "APP"
+#define TEST_DATA_ID_TEMP           0x0101U
+#define TEST_DATA_ID_HUMI           0x0102U
+
+#define MONITOR_TASK_NAME           "MonitorTask"
+#define MONITOR_TASK_STACK_WORDS    512U    /* 2048 bytes */
+#define MONITOR_TASK_PRIORITY       2U
+#define MONITOR_TASK_PERIOD_MS      20U
+#define MONITOR_REPORT_PERIOD_MS    2000U
+
+/* Biến soi trực tiếp trên Live Expressions của STM32CubeIDE */
+TaskManager_Stats_t g_day4_tm_stats;
+Diag_Stats_t        g_day4_diag_stats;
+volatile float      g_day4_temp_c       = 0.0f;
+volatile float      g_day4_humi_rh      = 0.0f;
+volatile bool       g_day4_data_valid   = false;
+volatile uint32_t   g_day4_mon_hb       = 0UL;
+volatile BSP_ETH_PhyInfo_t g_day5_eth_info;
+
+/* Khai báo hàm xử lý Tick nội bộ của FreeRTOS port ARM_CM4F */
+extern void xPortSysTickHandler(void);
+
+/* Dùng chung SysTick cho cả STM32 HAL và FreeRTOS Scheduler */
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+    {
+        xPortSysTickHandler();
+    }
+}
+
+static void App_PrintSensorSnapshot(void)
+{
+    Storage_DataRecord_t rec_t;
+    Storage_DataRecord_t rec_h;
+
+    if ((StorageService_ReadById(TEST_DATA_ID_TEMP, &rec_t) == GW_OK) &&
+        (StorageService_ReadById(TEST_DATA_ID_HUMI, &rec_h) == GW_OK))
+    {
+        g_day4_temp_c     = rec_t.value;
+        g_day4_humi_rh    = rec_h.value;
+        g_day4_data_valid = (rec_t.valid && rec_h.valid);
+
+        if (g_day4_data_valid)
+        {
+            int32_t t_int = rec_t.raw_value / 100;
+            int32_t t_dec = rec_t.raw_value % 100;
+            if (t_dec < 0) { t_dec = -t_dec; }
+
+            int32_t h_int = rec_h.raw_value / 100;
+            int32_t h_dec = rec_h.raw_value % 100;
+            if (h_dec < 0) { h_dec = -h_dec; }
+
+            LOG_I(APP_LOG_TAG,
+                  "SHT20 Temp=%ld.%02ld C | Humi=%ld.%02ld %%RH | DiagPending=%u (RAM=%u FLASH=%u)",
+                  (long)t_int, (long)t_dec,
+                  (long)h_int, (long)h_dec,
+                  (unsigned int)g_day4_diag_stats.total_pending_count,
+                  (unsigned int)g_day4_diag_stats.ram_pending_count,
+                  (unsigned int)g_day4_diag_stats.flash_pending_count);
+        }
+        else
+        {
+            LOG_W(APP_LOG_TAG,
+                  "SHT20 OFFLINE | DiagPending=%u (RAM=%u FLASH=%u)",
+                  (unsigned int)g_day4_diag_stats.total_pending_count,
+                  (unsigned int)g_day4_diag_stats.ram_pending_count,
+                  (unsigned int)g_day4_diag_stats.flash_pending_count);
+        }
+    }
+}
+
+static void MonitorTask_Entry(void *pvParameters)
+{
+    (void)pvParameters;
+
+    TickType_t last_wake_tick = xTaskGetTickCount();
+    const TickType_t period_ticks = pdMS_TO_TICKS(MONITOR_TASK_PERIOD_MS);
+    uint32_t last_report_ms = HAL_GetTick();
+    uint32_t btn_fault_seq  = 1UL;
+
+    LOG_I(APP_LOG_TAG, "MonitorTask started (prio=%u, stack=%u words)",
+          (unsigned int)MONITOR_TASK_PRIORITY,
+          (unsigned int)MONITOR_TASK_STACK_WORDS);
+
+    for (;;)
+    {
+        g_day4_mon_hb++;
+        BSP_Button_Update();
+
+        /* Nút 1 (PE4): Nếu đang có lỗi Pending -> giả lập PUBACK; nếu trống -> bơm 1 lỗi MQTT xuống Flash */
+        if (BSP_Button_TakePressed(BSP_BUTTON_1))
+        {
+            Diag_ErrorRecord_t rec;
+            if (Diagnostics_GetNextPending(&rec) == GW_OK)
+            {
+                LOG_I(APP_LOG_TAG,
+                      "[BTN1] Confirm PUBACK ID=%lu [%s] msg=%s",
+                      (unsigned long)rec.event_id,
+                      (rec.storage_type == DIAG_STORE_FLASH) ? "FLASH" : "RAM",
+                      rec.context_msg);
+                (void)Diagnostics_ConfirmPublished(rec.event_id);
+            }
+            else
+            {
+                Diag_ReportInput_t mqtt_err = {
+                    .source_module  = DIAG_SRC_MQTT_CLIENT,
+                    .error_code     = (uint16_t)GW_ERR_MQTT,
+                    .severity       = DIAG_SEV_CRITICAL,
+                    .context_param1 = btn_fault_seq++,
+                    .context_param2 = 4UL,
+                    .context_msg    = "RTOS test MQTT fault"
+                };
+                uint32_t ev_id = 0UL;
+                Diag_RecordStatus_t st = Diagnostics_ReportError(&mqtt_err, &ev_id);
+                LOG_I(APP_LOG_TAG, "[BTN1] Injected MQTT fault to Flash (st=%u, ID=%lu)",
+                      (unsigned int)st, (unsigned long)ev_id);
+            }
+        }
+
+        /* Nút 2 (PE5): Xóa sạch toàn bộ lỗi RAM + Flash */
+        if (BSP_Button_TakePressed(BSP_BUTTON_2))
+        {
+            (void)Diagnostics_ClearAll(true);
+            LOG_W(APP_LOG_TAG, "[BTN2] Cleared ALL RAM & Flash error records.");
+        }
+
+        /* Báo cáo định kỳ mỗi 2 giây: Dữ liệu cảm biến + Thống kê Heap & Stack High Water Mark */
+        uint32_t now_ms = HAL_GetTick();
+        if ((uint32_t)(now_ms - last_report_ms) >= MONITOR_REPORT_PERIOD_MS)
+        {
+            last_report_ms = now_ms;
+            Diagnostics_GetStats(&g_day4_diag_stats);
+            TaskManager_GetStats(&g_day4_tm_stats);
+
+            App_PrintSensorSnapshot();
+            TaskManager_LogStats();
+
+            BSP_ETH_PhyInfo_t eth_now;
+                        if (BSP_ETH_UpdateLinkStatus(&eth_now) == HAL_OK)
+                        {
+                            g_day5_eth_info = eth_now;
+                            LOG_I(APP_LOG_TAG, "ETH Link=%s Speed=%uMbps %s",
+                                  eth_now.link_up ? "UP" : "DOWN",
+                                  (unsigned int)eth_now.speed_mbps,
+                                  eth_now.full_duplex ? "FULL" : "HALF");
+                        }
+        }
+
+        vTaskDelayUntil(&last_wake_tick, period_ticks);
+    }
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+    (void)GPIO_HW_Init();
+    BSP_Button_Init();
+
+    /* 1. Khởi tạo Log USART1 (115200-8-N-1) */
+    (void)Log_Init(LOG_LEVEL_DEBUG);
+    Log_WriteRaw("\r\n========================================\r\n");
+    LOG_I(APP_LOG_TAG, "STM32F407 Gateway - Day 4 FreeRTOS Test");
+
+    /* 2. Khởi tạo các tầng Service (chạy trước Scheduler, Mutex tự bypass an toàn) */
+    (void)Diagnostics_Init();
+
+    /* Khởi tạo & dò PHY LAN8720A (Bước 1/4 Ngày 5) */
+        BSP_ETH_PhyInfo_t eth_info;
+        if (BSP_ETH_InitPhy(&eth_info) == HAL_OK)
+        {
+            g_day5_eth_info = eth_info;
+            LOG_I(APP_LOG_TAG,
+                  "LAN8720A OK addr=%u ID1=0x%04X ID2=0x%04X Link=%u",
+                  (unsigned int)eth_info.phy_addr,
+                  (unsigned int)eth_info.phy_id1,
+                  (unsigned int)eth_info.phy_id2,
+                  (unsigned int)eth_info.link_up);
+        }
+        else
+        {
+            LOG_E(APP_LOG_TAG, "LAN8720A NOT FOUND! Kiem tra PA1/PA2/PC1 va 3.3V");
+        }
+
+    if ((ConfigService_Init()  != GW_OK) ||
+        (StorageService_Init() != GW_OK) ||
+        (ModbusMaster_Init()   != GW_OK) ||
+        (ModbusService_Init()  != GW_OK) ||
+        (ModbusService_Start() != GW_OK))
+    {
+        LOG_E(APP_LOG_TAG, "Core services init FAILED!");
+        while (1) { }
+    }
+
+    /* 3. Khởi tạo Mutex + ModbusTask qua TaskManager */
+    if (TaskManager_Init() != GW_OK)
+    {
+        LOG_E(APP_LOG_TAG, "TaskManager_Init FAILED!");
+        while (1) { }
+    }
+
+    /* 4. Tạo MonitorTask (tạm cho Ngày 4, sẽ thay bằng SystemTask ở Ngày 7) */
+    TaskHandle_t mon_handle = NULL;
+    if (xTaskCreate(MonitorTask_Entry,
+                    MONITOR_TASK_NAME,
+                    MONITOR_TASK_STACK_WORDS,
+                    NULL,
+                    MONITOR_TASK_PRIORITY,
+                    &mon_handle) != pdPASS)
+    {
+        LOG_E(APP_LOG_TAG, "MonitorTask create FAILED!");
+        while (1) { }
+    }
+    (void)TaskManager_RegisterHandle(TM_TASK_SYSTEM, mon_handle);
+
+    /* 5. Bắt đầu chạy FreeRTOS Scheduler */
+    TaskManager_StartScheduler();
+
+    while (1) { }
+}

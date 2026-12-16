@@ -1,0 +1,10 @@
+../Middleware/MQTT/src/mqtt_client.c:10:25:MQTT_TcpSendAll	48	static
+../Middleware/MQTT/src/mqtt_client.c:43:17:MQTT_AllocPacketId	24	static
+../Middleware/MQTT/src/mqtt_client.c:60:13:MQTT_ResetSession	16	static
+../Middleware/MQTT/src/mqtt_client.c:70:18:MQTT_Client_Init	40	static
+../Middleware/MQTT/src/mqtt_client.c:102:18:MQTT_Client_Connect	24	static
+../Middleware/MQTT/src/mqtt_client.c:154:18:MQTT_Client_PublishQoS1	56	static
+../Middleware/MQTT/src/mqtt_client.c:216:6:MQTT_Client_Process	72	static
+../Middleware/MQTT/src/mqtt_client.c:480:6:MQTT_Client_Disconnect	24	static
+../Middleware/MQTT/src/mqtt_client.c:500:20:MQTT_Client_GetState	16	static
+../Middleware/MQTT/src/mqtt_client.c:509:6:MQTT_Client_IsConnected	16	static

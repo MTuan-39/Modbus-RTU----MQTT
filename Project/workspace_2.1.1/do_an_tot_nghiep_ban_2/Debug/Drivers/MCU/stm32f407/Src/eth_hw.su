@@ -1,0 +1,2 @@
+../Drivers/MCU/stm32f407/Src/eth_hw.c:12:6:ETH_HW_GPIO_Init	48	static
+../Drivers/MCU/stm32f407/Src/eth_hw.c:70:6:ETH_HW_PHY_Reset	8	static

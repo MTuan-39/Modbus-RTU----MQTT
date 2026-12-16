@@ -1,0 +1,63 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 1: Luồng Data-driven ConfigService -> ModbusMaster -> BSP_USART2
+ */
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "config_service.h"
+#include "modbus_master.h"
+
+/* Biến theo dõi trực tiếp trên Live Expressions của STM32CubeIDE */
+volatile Modbus_TransactionResult_t g_day1_rx_result;
+volatile Modbus_Status_t            g_day1_last_status = MODBUS_OK;
+volatile uint16_t                   g_raw_reg_temp     = 0U;
+volatile uint16_t                   g_raw_reg_humi     = 0U;
+volatile uint32_t                   g_day1_ok_cnt      = 0U;
+volatile uint32_t                   g_day1_err_cnt     = 0U;
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+
+    if ((ConfigService_Init() != GW_OK) || (ModbusMaster_Init() != GW_OK))
+    {
+        /* Dừng tại đây nếu lỗi cấu hình hoặc khởi tạo USART2 */
+        while (1) { }
+    }
+
+    /* Lấy cấu hình Slave đầu tiên theo hướng Data-driven */
+    const Slave_ConfigEntry_t *slave_cfg = ConfigService_GetSlaveByIndex(0U);
+    if (slave_cfg == NULL)
+    {
+        while (1) { }
+    }
+
+    while (1)
+    {
+        Modbus_TransactionResult_t res;
+        Modbus_Status_t st = ModbusMaster_ExecuteRead(&slave_cfg->transaction, &res);
+
+        g_day1_last_status = st;
+        g_day1_rx_result   = res;
+
+        if (st == MODBUS_OK)
+        {
+            g_raw_reg_temp = res.registers[0]; /* Ví dụ: 2530 ~ 25.30 °C */
+            g_raw_reg_humi = res.registers[1]; /* Ví dụ: 6150 ~ 61.50 %RH */
+            g_day1_ok_cnt++;
+        }
+        else
+        {
+            g_day1_err_cnt++;
+        }
+
+        HAL_Delay(1000U);
+    }
+}

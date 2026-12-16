@@ -1,0 +1,148 @@
+/*
+ * sht20.c
+ */
+
+#include "sht20.h"
+#include "modbus_config.h"
+#include "bsp_usart2.h"
+
+#include <stddef.h>
+#include <string.h>
+
+#define SHT20_TX_FRAME_LEN      8U
+#define SHT20_RX_FRAME_LEN      9U
+#define SHT20_RX_BYTE_COUNT     4U
+
+static uint16_t SHT20_CalcCRC16(const uint8_t *buf, uint16_t len)
+{
+    uint16_t crc = 0xFFFFU;
+
+    for (uint16_t i = 0U; i < len; i++)
+    {
+        crc ^= (uint16_t)buf[i];
+        for (uint8_t bit = 0U; bit < 8U; bit++)
+        {
+            if ((crc & 0x0001U) != 0U)
+            {
+                crc = (crc >> 1U) ^ 0xA001U;
+            }
+            else
+            {
+                crc >>= 1U;
+            }
+        }
+    }
+
+    return crc;
+}
+
+SHT20_Status_t SHT20_Init(void)
+{
+    if (BSP_USART2_Init() != HAL_OK)
+    {
+        return SHT20_ERR_COMM;
+    }
+
+    return SHT20_OK;
+}
+
+SHT20_Status_t SHT20_ReadByAddress(
+    uint8_t slave_id,
+    SHT20_Data_t *data
+)
+{
+    uint8_t tx[SHT20_TX_FRAME_LEN];
+    uint8_t rx[SHT20_RX_FRAME_LEN];
+    uint16_t crc;
+    SHT20_Status_t last_err = SHT20_ERR_COMM;
+
+    if ((data == NULL) || (slave_id == 0U) || (slave_id > 247U))
+    {
+        return SHT20_ERR_PARAM;
+    }
+
+    /* Đóng khung lệnh đọc 2 thanh ghi từ 0x0001 bằng FC 0x03 */
+    tx[0] = slave_id;
+    tx[1] = SHT20_FUNCTION_CODE;
+    tx[2] = (uint8_t)((SHT20_READ_START_REG >> 8U) & 0xFFU);
+    tx[3] = (uint8_t)(SHT20_READ_START_REG & 0xFFU);
+    tx[4] = (uint8_t)((SHT20_READ_REG_COUNT >> 8U) & 0xFFU);
+    tx[5] = (uint8_t)(SHT20_READ_REG_COUNT & 0xFFU);
+
+    crc = SHT20_CalcCRC16(tx, 6U);
+    tx[6] = (uint8_t)(crc & 0xFFU);
+    tx[7] = (uint8_t)((crc >> 8U) & 0xFFU);
+
+    for (uint8_t attempt = 0U; attempt < MODBUS_MAX_RETRY; attempt++)
+    {
+        HAL_StatusTypeDef hal_st;
+
+        memset(rx, 0, sizeof(rx));
+        data->exception_code = 0U;
+
+        BSP_USART2_FlushRx();
+
+        hal_st = BSP_USART2_Transmit(
+            tx,
+            SHT20_TX_FRAME_LEN,
+            MODBUS_TX_TIMEOUT_MS
+        );
+
+        if (hal_st == HAL_OK)
+        {
+            hal_st = BSP_USART2_Receive(
+                rx,
+                SHT20_RX_FRAME_LEN,
+                MODBUS_RX_TIMEOUT_MS
+            );
+        }
+
+        /* Kiểm tra khung Modbus Exception (5 byte) trước */
+        if ((rx[0] == slave_id) &&
+            (rx[1] == (uint8_t)(SHT20_FUNCTION_CODE | MODBUS_FC_EXCEPTION_MASK)))
+        {
+            uint16_t ex_crc = SHT20_CalcCRC16(rx, 3U);
+            if ((rx[3] == (uint8_t)(ex_crc & 0xFFU)) &&
+                (rx[4] == (uint8_t)((ex_crc >> 8U) & 0xFFU)))
+            {
+                data->exception_code = rx[2];
+                return SHT20_ERR_EXCEPTION;
+            }
+        }
+
+        if (hal_st != HAL_OK)
+        {
+            last_err = SHT20_ERR_COMM;
+        }
+        else if ((rx[0] != slave_id) ||
+                 (rx[1] != SHT20_FUNCTION_CODE) ||
+                 (rx[2] != SHT20_RX_BYTE_COUNT))
+        {
+            last_err = SHT20_ERR_FRAME;
+        }
+        else
+        {
+            uint16_t rx_crc = SHT20_CalcCRC16(rx, 7U);
+            if ((rx[7] == (uint8_t)(rx_crc & 0xFFU)) &&
+                (rx[8] == (uint8_t)((rx_crc >> 8U) & 0xFFU)))
+            {
+                data->raw_temp      = (int16_t)(((uint16_t)rx[3] << 8U) | (uint16_t)rx[4]);
+                data->raw_humi      = (uint16_t)(((uint16_t)rx[5] << 8U) | (uint16_t)rx[6]);
+                data->temperature_c = (float)data->raw_temp / SHT20_SCALE_DIVISOR;
+                data->humidity_rh   = (float)data->raw_humi / SHT20_SCALE_DIVISOR;
+                return SHT20_OK;
+            }
+
+            last_err = SHT20_ERR_CRC;
+        }
+
+        HAL_Delay(MODBUS_INTER_FRAME_MS);
+    }
+
+    return last_err;
+}
+
+SHT20_Status_t SHT20_Read(SHT20_Data_t *data)
+{
+    return SHT20_ReadByAddress(SHT20_SLAVE_ID, data);
+}

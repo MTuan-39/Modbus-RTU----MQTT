@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;do_an_tot_nghiep/BSP/Src/bsp_LED.c&apos; to &apos;bsp_led.c&apos;" description="Rename resource &apos;bsp_LED.c&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="BSP/Src/bsp_LED.c" name="bsp_led.c" stamp="1794419545530" updateReferences="true"/>
+</session>

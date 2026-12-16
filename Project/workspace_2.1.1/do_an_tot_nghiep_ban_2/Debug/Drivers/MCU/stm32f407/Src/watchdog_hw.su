@@ -1,0 +1,3 @@
+../Drivers/MCU/stm32f407/Src/watchdog_hw.c:22:6:Watchdog_HW_CheckAndClearResetFlag	16	static
+../Drivers/MCU/stm32f407/Src/watchdog_hw.c:32:6:Watchdog_HW_Init	24	static
+../Drivers/MCU/stm32f407/Src/watchdog_hw.c:72:6:Watchdog_HW_Refresh	4	static

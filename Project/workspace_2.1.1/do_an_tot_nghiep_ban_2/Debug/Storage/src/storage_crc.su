@@ -1,0 +1,11 @@
+../Storage/src/storage_crc.c:28:17:FlashStore_SlotToAddr	16	static
+../Storage/src/storage_crc.c:33:13:FlashStore_IsSlotErased	24	static
+../Storage/src/storage_crc.c:46:13:FlashStore_VerifyRecord	24	static
+../Storage/src/storage_crc.c:58:13:FlashStore_ScanNextFreeSlot	80	static
+../Storage/src/storage_crc.c:78:18:FlashErrorStore_Init	24	static
+../Storage/src/storage_crc.c:132:6:FlashErrorStore_IsReady	4	static
+../Storage/src/storage_crc.c:137:18:FlashErrorStore_Append	104	static
+../Storage/src/storage_crc.c:203:18:FlashErrorStore_ReadSlot	88	static
+../Storage/src/storage_crc.c:243:18:FlashErrorStore_MarkReported	24	static
+../Storage/src/storage_crc.c:267:18:FlashErrorStore_Reclaim	96	static
+../Storage/src/storage_crc.c:325:6:FlashErrorStore_GetStats	96	static

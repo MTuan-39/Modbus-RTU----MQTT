@@ -1,0 +1,6 @@
+../BSP/Src/bsp_button.c:37:13:BSP_Button_IsValid	1
+../BSP/Src/bsp_button.c:43:13:BSP_Button_ReadRaw	1
+../BSP/Src/bsp_button.c:56:6:BSP_Button_Init	2
+../BSP/Src/bsp_button.c:73:6:BSP_Button_Update	6
+../BSP/Src/bsp_button.c:110:6:BSP_Button_IsPressed	2
+../BSP/Src/bsp_button.c:120:6:BSP_Button_TakePressed	2

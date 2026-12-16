@@ -1,0 +1,7 @@
+../BSP/Src/bsp_ethernet.c:16:13:BSP_ETH_GPIO_RMII_Init	1
+../BSP/Src/bsp_ethernet.c:57:13:BSP_ETH_MAC_ClockRMII_Init	2
+../BSP/Src/bsp_ethernet.c:71:19:BSP_ETH_ReadPHY	6
+../BSP/Src/bsp_ethernet.c:108:19:BSP_ETH_WritePHY	5
+../BSP/Src/bsp_ethernet.c:141:19:BSP_ETH_InitPhy	12
+../BSP/Src/bsp_ethernet.c:211:19:BSP_ETH_UpdateLinkStatus	11
+../BSP/Src/bsp_ethernet.c:276:9:BSP_ETH_GetPhyAddress	1

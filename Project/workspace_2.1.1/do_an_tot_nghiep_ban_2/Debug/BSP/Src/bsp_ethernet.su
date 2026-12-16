@@ -1,0 +1,7 @@
+../BSP/Src/bsp_ethernet.c:16:13:BSP_ETH_GPIO_RMII_Init	40	static
+../BSP/Src/bsp_ethernet.c:57:13:BSP_ETH_MAC_ClockRMII_Init	32	static,ignoring_inline_asm
+../BSP/Src/bsp_ethernet.c:71:19:BSP_ETH_ReadPHY	24	static
+../BSP/Src/bsp_ethernet.c:108:19:BSP_ETH_WritePHY	24	static
+../BSP/Src/bsp_ethernet.c:141:19:BSP_ETH_InitPhy	40	static
+../BSP/Src/bsp_ethernet.c:211:19:BSP_ETH_UpdateLinkStatus	32	static
+../BSP/Src/bsp_ethernet.c:276:9:BSP_ETH_GetPhyAddress	4	static

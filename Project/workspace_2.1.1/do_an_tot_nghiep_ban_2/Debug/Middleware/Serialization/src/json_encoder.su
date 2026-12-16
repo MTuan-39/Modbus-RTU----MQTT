@@ -1,0 +1,6 @@
+../Middleware/Serialization/src/json_encoder.c:16:13:Json_FormatFloat2	56	static
+../Middleware/Serialization/src/json_encoder.c:52:20:Json_SeverityToStr	16	static
+../Middleware/Serialization/src/json_encoder.c:65:25:Json_AppendEscapedStr	40	static
+../Middleware/Serialization/src/json_encoder.c:122:18:JsonEncoder_EncodeTelemetrySingle	80	static
+../Middleware/Serialization/src/json_encoder.c:163:18:JsonEncoder_EncodeTelemetryBatch	112	static
+../Middleware/Serialization/src/json_encoder.c:236:18:JsonEncoder_EncodeDiagError	104	static

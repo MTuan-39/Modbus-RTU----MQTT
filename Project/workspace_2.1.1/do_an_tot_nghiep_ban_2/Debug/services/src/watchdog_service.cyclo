@@ -1,0 +1,4 @@
+../services/src/watchdog_service.c:30:6:WatchdogService_WasResetByWatchdog	2
+../services/src/watchdog_service.c:40:18:WatchdogService_Start	1
+../services/src/watchdog_service.c:63:6:WatchdogService_Process	7
+../services/src/watchdog_service.c:101:6:WatchdogService_GetStatus	2

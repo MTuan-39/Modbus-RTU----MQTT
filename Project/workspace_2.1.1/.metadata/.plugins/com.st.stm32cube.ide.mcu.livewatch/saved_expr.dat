@@ -1,0 +1,8 @@
+g_day6_mqtt_stats
+g_day6_diag_stats
+g_day6_tm_stats
+g_rtos_stack_overflow_cnt
+g_rtos_malloc_failed_cnt
+g_gateway_snapshot
+g_rtos_stack_overflow_cnt
+g_rtos_malloc_failed_cnt

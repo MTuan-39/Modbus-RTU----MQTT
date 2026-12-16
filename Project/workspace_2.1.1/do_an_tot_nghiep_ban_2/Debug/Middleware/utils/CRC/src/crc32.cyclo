@@ -1,0 +1,2 @@
+../Middleware/utils/CRC/src/crc32.c:15:10:CRC32_Update	6
+../Middleware/utils/CRC/src/crc32.c:42:10:CRC32_Compute	1

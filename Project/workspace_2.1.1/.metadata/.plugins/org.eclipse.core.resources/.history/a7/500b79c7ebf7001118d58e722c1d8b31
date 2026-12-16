@@ -1,0 +1,178 @@
+/*
+ * app_main.c
+ *
+ * Test Ngày 3: W25Q32 JEDEC ID + CRC32 + Diagnostics (RAM/Flash) + Log USART1
+ */
+#include "stm32f4xx_hal.h"
+#include "system_clock_hw.h"
+#include "gpio_hw.h"
+#include "bsp_button.h"
+#include "log.h"
+#include "diagnostics.h"
+#include "config_service.h"
+#include "storage_service.h"
+#include "modbus_master.h"
+#include "modbus_service.h"
+
+#define APP_LOG_TAG             "APP"
+#define TEST_DATA_ID_TEMP       0x0101U
+#define TEST_DATA_ID_HUMI       0x0102U
+
+/* Biến giám sát trên Live Expressions */
+Diag_Stats_t        g_day3_diag_stats;
+Diag_ErrorRecord_t  g_day3_pending_rec;
+volatile uint32_t   g_day3_mqtt_ev_id   = 0UL;
+volatile uint8_t    g_day3_dup_status   = 0U;
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+}
+
+static void App_PrintSensorSnapshot(void)
+{
+    Storage_DataRecord_t rec_t;
+    Storage_DataRecord_t rec_h;
+
+    if ((StorageService_ReadById(TEST_DATA_ID_TEMP, &rec_t) == GW_OK) &&
+        (StorageService_ReadById(TEST_DATA_ID_HUMI, &rec_h) == GW_OK))
+    {
+        if (rec_t.valid && rec_h.valid)
+        {
+            int32_t t_int = rec_t.raw_value / 100;
+            int32_t t_dec = rec_t.raw_value % 100;
+            if (t_dec < 0) { t_dec = -t_dec; }
+
+            int32_t h_int = rec_h.raw_value / 100;
+            int32_t h_dec = rec_h.raw_value % 100;
+            if (h_dec < 0) { h_dec = -h_dec; }
+
+            LOG_I(APP_LOG_TAG,
+                  "SHT20 Temp=%ld.%02ld C | Humi=%ld.%02ld %%RH | DiagPending=%u (RAM=%u, FLASH=%u)",
+                  (long)t_int, (long)t_dec,
+                  (long)h_int, (long)h_dec,
+                  (unsigned int)g_day3_diag_stats.total_pending_count,
+                  (unsigned int)g_day3_diag_stats.ram_pending_count,
+                  (unsigned int)g_day3_diag_stats.flash_pending_count);
+        }
+        else
+        {
+            LOG_W(APP_LOG_TAG,
+                  "SHT20 data INVALID (Offline) | DiagPending=%u (RAM=%u, FLASH=%u)",
+                  (unsigned int)g_day3_diag_stats.total_pending_count,
+                  (unsigned int)g_day3_diag_stats.ram_pending_count,
+                  (unsigned int)g_day3_diag_stats.flash_pending_count);
+        }
+    }
+}
+
+int main(void)
+{
+    HAL_Init();
+    System_Clock_HW_Init();
+    (void)GPIO_HW_Init();
+    BSP_Button_Init();
+
+    /* 1. Khởi tạo Log USART1 (115200-8-N-1) đầu tiên để quan sát toàn bộ quá trình boot */
+    (void)Log_Init(LOG_LEVEL_DEBUG);
+    Log_WriteRaw("\r\n========================================\r\n");
+    LOG_I(APP_LOG_TAG, "STM32F407 Gateway - Day 3 Diagnostics Test");
+
+    /* 2. Khởi tạo Diagnostics (đọc JEDEC ID W25Q32 + khôi phục lỗi MQTT sau Reset) */
+    (void)Diagnostics_Init();
+    Diagnostics_GetStats(&g_day3_diag_stats);
+
+    /* 3. Kiểm chứng lưu Flash W25Q32 + chống ghi trùng + khôi phục sau Reset */
+    if (g_day3_diag_stats.recovered_flash_count == 0UL)
+    {
+        LOG_I(APP_LOG_TAG, "No pending FLASH error -> Injecting MQTT fault to W25Q32...");
+
+        Diag_ReportInput_t mqtt_err = {
+            .source_module  = DIAG_SRC_MQTT_CLIENT,
+            .error_code     = (uint16_t)GW_ERR_MQTT,
+            .severity       = DIAG_SEV_CRITICAL,
+            .context_param1 = 101UL,
+            .context_param2 = 3UL,
+            .context_msg    = "MQTT reconnect failed"
+        };
+
+        uint32_t ev_id = 0UL;
+        Diag_RecordStatus_t st1 = Diagnostics_ReportError(&mqtt_err, &ev_id);
+        g_day3_mqtt_ev_id = ev_id;
+
+        /* Gửi trùng đúng sự cố trên để test Deduplication */
+        Diag_RecordStatus_t st2 = Diagnostics_ReportError(&mqtt_err, &ev_id);
+        g_day3_dup_status = (uint8_t)st2;
+
+        LOG_I(APP_LOG_TAG,
+              "Inject result: first=%u (ID=%lu), duplicate=%u (expect 1=ALREADY_EXISTS)",
+              (unsigned int)st1, (unsigned long)g_day3_mqtt_ev_id, (unsigned int)st2);
+        LOG_I(APP_LOG_TAG, ">>> PRESS BOARD RESET NOW to verify Flash recovery! <<<");
+    }
+    else
+    {
+        LOG_I(APP_LOG_TAG,
+              ">>> RECOVERED %lu MQTT error(s) from W25Q32 after RESET! <<<",
+              (unsigned long)g_day3_diag_stats.recovered_flash_count);
+        LOG_I(APP_LOG_TAG,
+              "Press BUTTON 1 (PE4) to simulate PUBACK | BUTTON 2 (PE5) to clear Flash");
+    }
+
+    /* 4. Khởi tạo luồng Modbus Polling + RAM Storage từ Ngày 2 */
+    if ((ConfigService_Init()  != GW_OK) ||
+        (StorageService_Init() != GW_OK) ||
+        (ModbusMaster_Init()   != GW_OK) ||
+        (ModbusService_Init()  != GW_OK) ||
+        (ModbusService_Start() != GW_OK))
+    {
+        LOG_E(APP_LOG_TAG, "Core services init FAILED!");
+        while (1) { }
+    }
+
+    uint32_t last_print_ms = HAL_GetTick();
+
+    while (1)
+    {
+        uint32_t now_ms = HAL_GetTick();
+
+        /* Chạy Modbus Polling */
+        ModbusService_Process(now_ms);
+        Diagnostics_GetStats(&g_day3_diag_stats);
+
+        /* Đọc nút nhấn (Button 1: giả lập PUBACK 1 lỗi Pending; Button 2: xóa sạch Flash) */
+        BSP_Button_Update();
+
+        if (BSP_Button_TakePressed(BSP_BUTTON_1))
+        {
+            if (Diagnostics_GetNextPending(&g_day3_pending_rec) == GW_OK)
+            {
+                LOG_I(APP_LOG_TAG,
+                      "Simulating MQTT Publish+PUBACK: ID=%lu [%s] code=%u msg=%s",
+                      (unsigned long)g_day3_pending_rec.event_id,
+                      (g_day3_pending_rec.storage_type == DIAG_STORE_FLASH) ? "FLASH" : "RAM",
+                      (unsigned int)g_day3_pending_rec.error_code,
+                      g_day3_pending_rec.context_msg);
+                (void)Diagnostics_ConfirmPublished(g_day3_pending_rec.event_id);
+            }
+            else
+            {
+                LOG_I(APP_LOG_TAG, "No pending Diagnostics error to confirm.");
+            }
+        }
+
+        if (BSP_Button_TakePressed(BSP_BUTTON_2))
+        {
+            (void)Diagnostics_ClearAll(true);
+            LOG_W(APP_LOG_TAG, "Cleared ALL RAM & W25Q32 error records.");
+        }
+
+        /* In log cảm biến & trạng thái Diagnostics định kỳ mỗi 2 giây */
+        if ((uint32_t)(now_ms - last_print_ms) >= 2000U)
+        {
+            last_print_ms = now_ms;
+            App_PrintSensorSnapshot();
+        }
+
+        HAL_Delay(10U);
+    }
+}

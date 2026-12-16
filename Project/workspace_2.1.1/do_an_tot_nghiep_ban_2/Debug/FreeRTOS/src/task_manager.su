@@ -1,0 +1,5 @@
+../FreeRTOS/src/task_manager.c:14:18:TaskManager_Init	16	static
+../FreeRTOS/src/task_manager.c:42:18:TaskManager_RegisterHandle	16	static
+../FreeRTOS/src/task_manager.c:53:6:TaskManager_StartScheduler	8	static
+../FreeRTOS/src/task_manager.c:65:6:TaskManager_GetStats	16	static
+../FreeRTOS/src/task_manager.c:92:6:TaskManager_LogStats	56	static

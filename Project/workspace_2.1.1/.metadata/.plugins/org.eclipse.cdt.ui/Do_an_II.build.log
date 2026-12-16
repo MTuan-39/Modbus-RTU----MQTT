@@ -1,0 +1,10 @@
+12:36:48 **** Incremental Build of configuration Debug for project Do_an_II ****
+make -j8 all 
+arm-none-eabi-size  Do_an_II.elf 
+   text	   data	    bss	    dec	    hex	filename
+  16168	     16	   2056	  18240	   4740	Do_an_II.elf
+Finished building: default.size.stdout
+ 
+
+12:36:48 Build Finished. 0 errors, 0 warnings. (took 195ms)
+

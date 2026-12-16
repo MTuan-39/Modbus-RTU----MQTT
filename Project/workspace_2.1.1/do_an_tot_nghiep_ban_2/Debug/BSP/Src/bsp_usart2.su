@@ -1,0 +1,10 @@
+../BSP/Src/bsp_usart2.c:31:13:BSP_USART2_Clock_Init	16	static
+../BSP/Src/bsp_usart2.c:38:13:BSP_USART2_GPIO_DERE_Init	32	static
+../BSP/Src/bsp_usart2.c:56:13:BSP_USART2_GPIO_TXRX_Init	32	static
+../BSP/Src/bsp_usart2.c:72:13:BSP_USART2_SetTransmitMode	8	static
+../BSP/Src/bsp_usart2.c:81:13:BSP_USART2_SetReceiveMode	8	static
+../BSP/Src/bsp_usart2.c:93:19:BSP_USART2_Init	8	static
+../BSP/Src/bsp_usart2.c:115:19:BSP_USART2_Transmit	32	static
+../BSP/Src/bsp_usart2.c:145:19:BSP_USART2_Receive	24	static
+../BSP/Src/bsp_usart2.c:167:21:BSP_USART2_GetHandle	4	static
+../BSP/Src/bsp_usart2.c:172:6:BSP_USART2_FlushRx	32	static

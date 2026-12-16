@@ -1,0 +1,5 @@
+../FreeRTOS/src/modbus_task.c:21:13:ModbusTask_Entry	1
+../FreeRTOS/src/modbus_task.c:46:18:ModbusTask_Create	3
+../FreeRTOS/src/modbus_task.c:71:14:ModbusTask_GetHandle	1
+../FreeRTOS/src/modbus_task.c:76:10:ModbusTask_GetHeartbeat	1
+../FreeRTOS/src/modbus_task.c:81:10:ModbusTask_GetStackHighWaterMark	2

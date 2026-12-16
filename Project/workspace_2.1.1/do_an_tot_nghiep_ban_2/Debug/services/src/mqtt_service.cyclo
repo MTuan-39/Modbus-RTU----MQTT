@@ -1,0 +1,11 @@
+../services/src/mqtt_service.c:57:13:MQTT_Service_AbortInflight	3
+../services/src/mqtt_service.c:75:13:MQTT_Service_ScheduleReconnect	8
+../services/src/mqtt_service.c:127:13:MQTT_Service_TryPublishDiag	5
+../services/src/mqtt_service.c:181:13:MQTT_Service_TryPublishTelemetry	9
+../services/src/mqtt_service.c:252:18:MQTT_Service_Init	2
+../services/src/mqtt_service.c:292:18:MQTT_Service_Start	2
+../services/src/mqtt_service.c:306:6:MQTT_Service_Stop	1
+../services/src/mqtt_service.c:314:6:MQTT_Service_Process	19
+../services/src/mqtt_service.c:433:16:MQTT_Service_GetState	1
+../services/src/mqtt_service.c:438:6:MQTT_Service_IsConnected	1
+../services/src/mqtt_service.c:443:6:MQTT_Service_GetStats	3

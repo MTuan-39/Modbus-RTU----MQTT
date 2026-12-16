@@ -1,0 +1,6 @@
+../services/src/config_service.c:62:18:ConfigService_Init	24	static
+../services/src/config_service.c:87:9:ConfigService_GetSlaveCount	4	static
+../services/src/config_service.c:96:28:ConfigService_GetSlaveByIndex	16	static
+../services/src/config_service.c:105:35:ConfigService_GetTransactionConfig	24	static
+../services/src/config_service.c:122:31:ConfigService_GetDecoderConfig	24	static
+../services/src/config_service.c:139:31:ConfigService_GetPollingConfig	24	static
