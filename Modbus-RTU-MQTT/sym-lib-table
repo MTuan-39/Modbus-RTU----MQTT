@@ -1,4 +1,0 @@
-(sym_lib_table
-	(version 7)
-	(lib (name "Gateway_Symbol") (type "KiCad") (uri "${KIPRJMOD}/Gateway_Symbol.kicad_sym") (options "") (descr ""))
-)

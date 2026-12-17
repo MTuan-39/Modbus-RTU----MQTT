@@ -1,3 +1,0 @@
-(fp_lib_table
-  (lib (name "Gateway")(type "KiCad")(uri "${KIPRJMOD}/Gateway.pretty")(options "")(descr "Footprints copied from installed KiCad standard libraries"))
-)
